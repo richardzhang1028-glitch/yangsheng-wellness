@@ -5,28 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Yangsheng · Daily wellness guidance</title>
   <style>
-    :root { --green:#16734a; --green-dark:#0e4e35; --mint:#eef8f1; --ink:#17352a; --muted:#61756b; --line:#d8e8dd; }
-    * { box-sizing:border-box; } body { margin:0; background:#fbfdfb; color:var(--ink); font:16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
-    .wrap { max-width:1040px; margin:auto; padding:28px 22px 56px; }
-    nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:70px; }
+    :root { --green:#14784d; --green-dark:#0c5134; --mint:#edf8f0; --mint-2:#e2f2e7; --ink:#123528; --muted:#62776c; --line:#d5e7da; --shadow:0 16px 45px rgba(24,78,51,.08); }
+    * { box-sizing:border-box; } body { margin:0; background:linear-gradient(180deg,#f7fbf8 0%,#fff 48%); color:var(--ink); font:16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .wrap { max-width:1120px; margin:auto; padding:28px 28px 72px; }
+    nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:82px; }
     .brand { display:flex; gap:10px; align-items:center; font-weight:750; letter-spacing:-.02em; font-size:21px; }
     .mark { width:32px; height:32px; border-radius:10px; background:var(--green); color:white; display:grid; place-items:center; font-weight:800; }
-    nav a { color:var(--green); text-decoration:none; font-size:14px; font-weight:650; }
-    .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:60px; align-items:center; margin-bottom:68px; }
+    nav a { color:var(--green); text-decoration:none; font-size:14px; font-weight:700; border:1px solid var(--line); background:#fff; padding:9px 14px; border-radius:999px; }
+    .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:72px; align-items:center; margin-bottom:88px; }
     h1 { font-size:clamp(36px,6vw,64px); line-height:1.02; letter-spacing:-.055em; margin:0 0 22px; max-width:590px; }
     .accent { color:var(--green); } .lede { color:var(--muted); font-size:19px; max-width:540px; }
-    .hero-card { background:var(--mint); border:1px solid var(--line); border-radius:24px; padding:28px; }
+    .hero-card { background:var(--mint); border:1px solid var(--line); border-radius:28px; padding:32px; box-shadow:var(--shadow); }
     .hero-card h2 { margin:0 0 14px; font-size:18px; } .hero-card p { margin:9px 0; color:#466356; }
     .steps { display:grid; gap:12px; margin-top:20px; } .step { display:flex; gap:12px; align-items:flex-start; }
     .num { background:white; color:var(--green); border:1px solid var(--line); border-radius:50%; min-width:26px; height:26px; display:grid; place-items:center; font-size:13px; font-weight:800; }
-    section { margin-top:40px; } .section-title { font-size:28px; letter-spacing:-.03em; margin:0 0 8px; }
+    section { margin-top:64px; } .section-title { font-size:30px; letter-spacing:-.04em; margin:0 0 8px; }
     .sub { color:var(--muted); margin:0 0 22px; } .topics { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
-    .topic { background:white; border:1px solid var(--line); border-radius:16px; padding:18px; } .topic strong { display:block; margin-bottom:4px; } .topic span { color:var(--muted); font-size:14px; }
-    .panel { background:white; border:1px solid var(--line); border-radius:20px; padding:24px; max-width:760px; }
+    .topic { background:white; border:1px solid var(--line); border-radius:18px; padding:20px; min-height:112px; transition:transform .2s,box-shadow .2s; } .topic:hover { transform:translateY(-3px); box-shadow:var(--shadow); } .topic strong { display:block; margin-bottom:7px; } .topic span { color:var(--muted); font-size:14px; }
+    .panel { background:white; border:1px solid var(--line); border-radius:24px; padding:30px; max-width:820px; box-shadow:var(--shadow); }
     form { display:grid; grid-template-columns:1fr 1fr; gap:16px; } label { display:grid; gap:6px; color:#365448; font-size:14px; font-weight:650; } input, select { border:1px solid #c9ddd0; border-radius:10px; padding:11px 12px; font:inherit; color:var(--ink); background:#fff; } .full { grid-column:1/-1; }
-    button { border:0; border-radius:10px; background:var(--green); color:#fff; padding:12px 18px; font-weight:750; cursor:pointer; } button:hover { background:var(--green-dark); }
+    button { border:0; border-radius:11px; background:var(--green); color:#fff; padding:13px 18px; font-weight:750; cursor:pointer; letter-spacing:.01em; } button:hover { background:var(--green-dark); }
     #result, #survey-result { margin-top:18px; white-space:pre-wrap; color:#365448; background:var(--mint); border-radius:12px; padding:16px; display:none; }
-    footer { color:var(--muted); font-size:13px; margin-top:60px; border-top:1px solid var(--line); padding-top:18px; }
+    .upload { margin-top:22px; padding-top:20px; border-top:1px solid var(--line); } .upload button { background:var(--mint-2); color:var(--green-dark); margin-top:8px; }
+    footer { color:var(--muted); font-size:13px; margin-top:72px; border-top:1px solid var(--line); padding-top:20px; }
     @media(max-width:760px){ .hero{grid-template-columns:1fr;gap:28px;margin-bottom:44px;} .topics{grid-template-columns:1fr 1fr;} form{grid-template-columns:1fr;} .full{grid-column:auto;} nav{margin-bottom:42px;} }
   </style>
 </head>
