@@ -29,10 +29,16 @@ Recovery scores are not compared across brands; HRV, resting heart rate and step
 Template mode adapts duration and retrieves evidence but does not interpret free-text needs or dietary restrictions into personalized clinical recommendations.
 No real device connection, diagnosis, supplements, treatment or proven clinical benefit is implemented.
 
-## Evaluation still needed
-Compare template and AI outputs on the same held-out synthetic scenarios: time consistency, relevance, citation support, useful action, and handling of unsupported medical requests. Record model and corpus version, latency and failures.
-Ask consenting participants about usefulness, trust and willingness to pay. Report actual sample sizes and limitations; never invent results.
-Live model quality and health-safety behavior require evaluation after configuring API access.
+## Evaluation plan
+`data/evaluation_cases.csv` contains 24 fictional scenarios covering sleep, stress, movement and food. Run each case through the API and ask 3--5 consenting raters to score the resulting suggestion from 1 (lowest) to 5 (highest):
+
+- understandable
+- actionable
+- trustworthy
+- willingness to use
+- willingness to pay
+
+Use `data/evaluation_scores_template.csv` to record scores. Report the actual number of cases, raters, averages and limitations in the final report; never invent results. The cases are synthetic and the system is not clinically validated.
 
 ## Files
 - app/main.py: API models, examples, local template baseline and generation route
