@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yangsheng · Daily wellness guidance</title>
+  <style>
+    :root { --green:#16734a; --green-dark:#0e4e35; --mint:#eef8f1; --ink:#17352a; --muted:#61756b; --line:#d8e8dd; }
+    * { box-sizing:border-box; } body { margin:0; background:#fbfdfb; color:var(--ink); font:16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .wrap { max-width:1040px; margin:auto; padding:28px 22px 56px; }
+    nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:70px; }
+    .brand { display:flex; gap:10px; align-items:center; font-weight:750; letter-spacing:-.02em; font-size:21px; }
+    .mark { width:32px; height:32px; border-radius:10px; background:var(--green); color:white; display:grid; place-items:center; font-weight:800; }
+    nav a { color:var(--green); text-decoration:none; font-size:14px; font-weight:650; }
+    .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:60px; align-items:center; margin-bottom:68px; }
+    h1 { font-size:clamp(36px,6vw,64px); line-height:1.02; letter-spacing:-.055em; margin:0 0 22px; max-width:590px; }
+    .accent { color:var(--green); } .lede { color:var(--muted); font-size:19px; max-width:540px; }
+    .hero-card { background:var(--mint); border:1px solid var(--line); border-radius:24px; padding:28px; }
+    .hero-card h2 { margin:0 0 14px; font-size:18px; } .hero-card p { margin:9px 0; color:#466356; }
+    .steps { display:grid; gap:12px; margin-top:20px; } .step { display:flex; gap:12px; align-items:flex-start; }
+    .num { background:white; color:var(--green); border:1px solid var(--line); border-radius:50%; min-width:26px; height:26px; display:grid; place-items:center; font-size:13px; font-weight:800; }
+    section { margin-top:40px; } .section-title { font-size:28px; letter-spacing:-.03em; margin:0 0 8px; }
+    .sub { color:var(--muted); margin:0 0 22px; } .topics { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+    .topic { background:white; border:1px solid var(--line); border-radius:16px; padding:18px; } .topic strong { display:block; margin-bottom:4px; } .topic span { color:var(--muted); font-size:14px; }
+    .panel { background:white; border:1px solid var(--line); border-radius:20px; padding:24px; max-width:760px; }
+    form { display:grid; grid-template-columns:1fr 1fr; gap:16px; } label { display:grid; gap:6px; color:#365448; font-size:14px; font-weight:650; } input, select { border:1px solid #c9ddd0; border-radius:10px; padding:11px 12px; font:inherit; color:var(--ink); background:#fff; } .full { grid-column:1/-1; }
+    button { border:0; border-radius:10px; background:var(--green); color:#fff; padding:12px 18px; font-weight:750; cursor:pointer; } button:hover { background:var(--green-dark); }
+    #result, #survey-result { margin-top:18px; white-space:pre-wrap; color:#365448; background:var(--mint); border-radius:12px; padding:16px; display:none; }
+    footer { color:var(--muted); font-size:13px; margin-top:60px; border-top:1px solid var(--line); padding-top:18px; }
+    @media(max-width:760px){ .hero{grid-template-columns:1fr;gap:28px;margin-bottom:44px;} .topics{grid-template-columns:1fr 1fr;} form{grid-template-columns:1fr;} .full{grid-column:auto;} nav{margin-bottom:42px;} }
+  </style>
+</head>
+<body><main class="wrap">
+  <nav><div class="brand"><div class="mark">Y</div>Yangsheng</div><a href="/docs">API docs →</a></nav>
+  <div class="hero">
+    <div><h1>Make wearable data <span class="accent">actionable.</span></h1><p class="lede">Yangsheng turns daily sleep, activity, recovery, and check-in data into clear wellness guidance you can actually use today.</p></div>
+    <div class="hero-card"><h2>How it works</h2><div class="steps"><div class="step"><span class="num">1</span><p>Enter a few daily metrics or answer a short check-in.</p></div><div class="step"><span class="num">2</span><p>Compare today with your personal baseline.</p></div><div class="step"><span class="num">3</span><p>Get a transparent, practical suggestion with reasoning.</p></div></div></div>
+  </div>
+  <section><h2 class="section-title">Choose your starting point</h2><p class="sub">Use device data for a daily comparison, or answer a short survey without a wearable.</p><div class="topics"><div class="topic"><strong>⌚ Wearable insights</strong><span>Compare sleep, movement, and recovery with your baseline.</span></div><div class="topic"><strong>✓ Wellness survey</strong><span>Answer a few questions and get a simple health plan.</span></div><div class="topic"><strong>Sleep</strong><span>Wind down and recover</span></div><div class="topic"><strong>Stress</strong><span>Take a gentle reset</span></div></div></section>
+  <section><h2 class="section-title">Wearable check-in</h2><p class="sub">Enter daily metrics for a transparent, general-wellness suggestion.</p><div class="panel"><form id="form"><label>Topic<select id="topic"><option>sleep</option><option>stress</option><option>movement</option><option>food</option></select></label><label>Time available (minutes)<input id="time" type="number" value="10" min="1" max="180"></label><label>Sleep hours<input id="sleep" type="number" value="6.5" min="0" max="24" step="0.1"></label><label>Recovery score<input id="recovery" type="number" value="60" min="0" max="100"></label><label class="full">What do you need today?<input id="need" value="I want a practical suggestion"></label><button class="full" type="submit">Generate wearable suggestion</button></form><div id="result"></div></div></section>
+  <section><h2 class="section-title">Wellness survey</h2><p class="sub">No device required. Answer honestly; this is general wellness education, not medical advice.</p><div class="panel"><form id="survey"><label>Main goal<select id="goal"><option value="sleep">Better sleep</option><option value="stress">Stress relief</option><option value="energy">More energy</option><option value="movement">More movement</option><option value="nutrition">Healthier eating</option><option value="general">General wellness</option></select></label><label>Time available (minutes)<input id="surveytime" type="number" value="10" min="5" max="60"></label><label>Sleep quality (1–5)<input id="quality" type="number" value="3" min="1" max="5"></label><label>Stress level (1–10)<input id="stress" type="number" value="5" min="1" max="10"></label><label>Energy level (1–10)<input id="energy" type="number" value="6" min="1" max="10"></label><label>Diet preference<select id="diet"><option value="none">No specific preference</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option></select></label><button class="full" type="submit">Build my wellness plan</button></form><div id="survey-result"></div></div></section>
+  <footer>General wellness education only — not medical advice, diagnosis, or treatment. Wearable measurements are estimates.</footer>
+</main><script>
+const form=document.querySelector('#form'), result=document.querySelector('#result'), survey=document.querySelector('#survey'), surveyResult=document.querySelector('#survey-result');
+form.addEventListener('submit',async(e)=>{e.preventDefault(); result.style.display='block'; result.textContent='Generating…'; const topic=document.querySelector('#topic').value; const body={mode:'template',topic,need:document.querySelector('#need').value,time_available_minutes:Number(document.querySelector('#time').value),wearable_data:{sleep_hours:Number(document.querySelector('#sleep').value),recovery_score:Number(document.querySelector('#recovery').value)}}; try{const r=await fetch('/recommend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const x=await r.json(); result.textContent=r.ok?`${x.recommendation}\n\nWhy: ${x.why_this_may_help}\n\nStatus: ${x.status} · Confidence: ${x.confidence}`:JSON.stringify(x,null,2);}catch(err){result.textContent='The API is unavailable. Please try again or open /docs.';}});
+survey.addEventListener('submit',async(e)=>{e.preventDefault(); surveyResult.style.display='block'; surveyResult.textContent='Building your plan…'; const body={main_goal:goal.value,sleep_quality:Number(quality.value),stress_level:Number(stress.value),energy_level:Number(energy.value),time_available_minutes:Number(surveytime.value),preferences:[],dietary_preferences:diet.value==='none'?[]:[diet.value]}; try{const r=await fetch('/survey/recommend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const x=await r.json(); surveyResult.textContent=r.ok?`${x.profile_summary}\n\nFood: ${x.recommendations.food}\n\nRoutine: ${x.recommendations.routine}\n\nRelaxation: ${x.recommendations.relaxation}\n\nMovement: ${x.recommendations.movement}`:JSON.stringify(x,null,2);}catch(err){surveyResult.textContent='The API is unavailable. Please try again or open /docs.';}});
+</script></body></html>

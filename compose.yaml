@@ -1,0 +1,9 @@
+services:
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8001:8000"
+    environment:
+      AI_PROVIDER: ollama
+      OLLAMA_MODEL: qwen3:4b
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
