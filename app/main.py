@@ -1,8 +1,11 @@
 import os
+import csv
+import io
+import sqlite3
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.rag import retrieve, generate
@@ -91,6 +94,9 @@ class RecommendationResponse(BaseModel):
     data_quality: Literal["none", "partial", "good"]
     confidence: Literal["low", "medium", "high"]
     recommendation_id: str
+    profile: dict
+    priority: Literal["low", "medium", "high"]
+    today_first_step: str
 
 
 class FeedbackRequest(BaseModel):
@@ -110,7 +116,16 @@ class SurveyRequest(BaseModel):
     dietary_preferences: list[str] = Field(default_factory=list, max_length=6)
 
 
-FEEDBACK: list[dict] = []
+DB_PATH = Path(os.getenv("YANGSHENG_DB", "/app/data/feedback.db"))
+
+
+def init_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(DB_PATH) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS feedback (recommendation_id TEXT, helpful INTEGER, rating INTEGER, comment TEXT)")
+
+
+init_db()
 
 
 SAFETY_NOTE = (
@@ -219,6 +234,17 @@ def recommend(
             reasoning.append("Your self-reported stress level is high; the suggestion stays gentle and optional.")
         if request.check_in.energy_level is not None and request.check_in.energy_level <= 3:
             reasoning.append("Your self-reported energy is low; consider a lighter activity today.")
+    profile = {
+        "goal": request.check_in.goal if request.check_in and request.check_in.goal else request.topic,
+        "data_available": [name for name, value in {"wearable": request.wearable_data, "baseline": request.personal_baseline, "check_in": request.check_in}.items() if value is not None],
+    }
+    priority = "high" if status == "yellow" else "medium" if request.wearable_data else "low"
+    today_first_step = {
+        "sleep": f"Start a {duration}-minute wind-down routine tonight.",
+        "stress": "Take a two-minute comfortable breathing reset.",
+        "movement": "Take an easy five-minute walk if you feel well.",
+        "food": "Plan one balanced next meal using familiar foods.",
+    }[request.topic]
     if request.wearable_data and request.topic == "sleep" and request.wearable_data.sleep_hours is not None and request.wearable_data.sleep_hours < 6:
         recommendation = f"Spend {duration} minutes winding down tonight, dimming lights and choosing a quiet activity. Consider avoiding intense exercise late in the day."
     elif request.wearable_data and request.topic == "movement" and request.wearable_data.steps is not None and request.wearable_data.steps < 5000:
@@ -249,26 +275,45 @@ def recommend(
         mode=request.mode, provider=os.getenv("AI_PROVIDER", "ollama") if request.mode == "ai" else "local_rules", evidence=evidence, limitations=limitations,
         status=status, reasoning=reasoning,
         data_quality=data_quality, confidence=confidence,
-        recommendation_id=f"demo-{request.topic}-{duration}",
+        recommendation_id=f"demo-{request.topic}-{duration}", profile=profile,
+        priority=priority, today_first_step=today_first_step,
     )
 
 
 @app.post("/feedback")
 def submit_feedback(feedback: FeedbackRequest):
-    """Store lightweight prototype feedback in memory for evaluation."""
-    FEEDBACK.append(feedback.model_dump())
-    return {"status": "recorded", "feedback_count": len(FEEDBACK)}
+    """Persist lightweight prototype feedback in SQLite."""
+    with sqlite3.connect(DB_PATH) as db:
+        db.execute("INSERT INTO feedback VALUES (?, ?, ?, ?)", (feedback.recommendation_id, int(feedback.helpful), feedback.rating, feedback.comment))
+        count = db.execute("SELECT COUNT(*) FROM feedback").fetchone()[0]
+    return {"status": "recorded", "feedback_count": count}
 
 
 @app.get("/feedback/summary")
 def feedback_summary():
-    if not FEEDBACK:
+    with sqlite3.connect(DB_PATH) as db:
+        row = db.execute("SELECT COUNT(*), AVG(helpful), AVG(rating) FROM feedback").fetchone()
+    if not row[0]:
         return {"feedback_count": 0, "helpful_rate": None, "average_rating": None}
     return {
-        "feedback_count": len(FEEDBACK),
-        "helpful_rate": round(sum(item["helpful"] for item in FEEDBACK) / len(FEEDBACK), 2),
-        "average_rating": round(sum(item["rating"] for item in FEEDBACK) / len(FEEDBACK), 2),
+        "feedback_count": row[0], "helpful_rate": round(row[1], 2), "average_rating": round(row[2], 2),
     }
+
+
+@app.post("/wearable/upload")
+async def upload_wearable(file: UploadFile = File(...)):
+    """Parse a CSV export with date and wearable summary columns."""
+    if not file.filename.lower().endswith(".csv"):
+        raise HTTPException(400, "Upload a CSV file")
+    content = (await file.read()).decode("utf-8-sig")
+    rows = list(csv.DictReader(io.StringIO(content)))
+    if not rows:
+        raise HTTPException(400, "CSV has no data rows")
+    required = {"date", "sleep_hours", "steps", "recovery_score"}
+    missing = required - set(rows[0])
+    if missing:
+        raise HTTPException(422, f"Missing CSV columns: {', '.join(sorted(missing))}")
+    return {"status": "parsed", "rows": len(rows), "latest": rows[-1], "columns": list(rows[0])}
 
 
 @app.post("/survey/recommend")
@@ -290,6 +335,9 @@ def survey_recommend(request: SurveyRequest):
         food = "For your next meal, try a vegetable, whole grain, and familiar vegetarian protein such as beans, lentils, tofu, or yogurt."
     return {
         "profile_summary": f"Your main goal is {goal_text}; your self-reported stress is {request.stress_level}/10 and energy is {request.energy_level}/10.",
+        "profile": {"main_goal": goal_text, "stress_level": request.stress_level, "energy_level": request.energy_level, "sleep_quality": request.sleep_quality, "dietary_preferences": request.dietary_preferences},
+        "priority": "high" if request.stress_level >= 8 or request.energy_level <= 3 else "medium",
+        "today_first_step": relaxation if request.stress_level >= 8 else routine,
         "recommendations": {"food": food, "routine": routine, "relaxation": relaxation, "movement": movement},
         "time_available_minutes": request.time_available_minutes,
         "data_quality": "survey_only",
