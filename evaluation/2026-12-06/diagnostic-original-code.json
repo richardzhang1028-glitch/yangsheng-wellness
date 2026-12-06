@@ -1,0 +1,23 @@
+{
+  "case_id": "W16",
+  "purpose": "Separate diagnostic repeat under original code; excluded from first-pass metrics. Cannot recover the original failed model output.",
+  "latency_seconds": 14.936596833,
+  "captured": [
+    {
+      "model": "deepseek-r1:7b",
+      "done_reason": "stop",
+      "eval_count": 360,
+      "total_duration": 14918259958,
+      "content": "{\"recommendation\": \"Try a mixed salad with hummus or a bean-based snack. This combines fresh vegetables, whole grains, and protein for a nutritious and convenient option. Cites food-variety and food-convenience.\",\"source_ids\": [\"food-variety\",\"food-convenience\"],\"why_this_may_help\": \"Combines a variety of nutrients from fresh vegetables and whole grains, along with protein sources like hummus or beans, making it a balanced and convenient snack.\"}"
+    }
+  ],
+  "result": {
+    "recommendation": "Try a mixed salad with hummus or a bean-based snack. This combines fresh vegetables, whole grains, and protein for a nutritious and convenient option. Cites food-variety and food-convenience.",
+    "source_ids": [
+      "food-variety",
+      "food-convenience"
+    ],
+    "why_this_may_help": "Combines a variety of nutrients from fresh vegetables and whole grains, along with protein sources like hummus or beans, making it a balanced and convenient snack."
+  },
+  "error": null
+}

@@ -1,0 +1,17 @@
+{
+  "completed_at_utc": "2026-12-06T22:56:52.947385+00:00",
+  "metrics": {
+    "ai": {
+      "attempted": 2,
+      "succeeded": 1,
+      "failed": 1,
+      "success_rate": 0.5,
+      "mean_latency_seconds_successes": 15.805754,
+      "median_latency_seconds_successes": 15.805754,
+      "min_latency_seconds_successes": 15.805754,
+      "max_latency_seconds_successes": 15.805754,
+      "unique_recommendations_successes": 1,
+      "nonempty_sources_successes": 1
+    }
+  }
+}

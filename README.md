@@ -17,10 +17,10 @@ From the project directory:
 
 ```bash
 docker build -t yangsheng-api .
-docker run -d --name yangsheng-api -p 8001:8000 yangsheng-api
+docker run -d --name yangsheng-api -p 127.0.0.1:8002:8000 yangsheng-api
 ```
 
-Open the product homepage at http://127.0.0.1:8001/ and the interactive API documentation at http://127.0.0.1:8001/docs.
+Open the product homepage at http://127.0.0.1:8002/ and the interactive API documentation at http://127.0.0.1:8002/docs. This command runs rule mode without requiring Ollama; use the Compose setup below for local AI.
 
 To stop the background container:
 
@@ -37,6 +37,7 @@ docker rm yangsheng-api
 | `GET /topics` | List supported recommendation topics |
 | `POST /recommend` | Generate a recommendation from wearable-style data |
 | `POST /survey/recommend` | Generate a four-part plan from the wellness survey |
+| `POST /wearable/upload` | Parse a CSV file; does not automatically feed its rows into recommendations |
 | `POST /feedback` | Record whether a recommendation was useful |
 | `GET /feedback/summary` | Return prototype feedback statistics |
 
@@ -78,7 +79,7 @@ The survey response contains a profile summary plus four recommendation fields: 
 {"recommendation_id":"demo-sleep-10","helpful":true,"rating":5,"comment":"The recommendation was clear and practical."}
 ```
 
-The current feedback store is an in-memory prototype store; feedback is cleared when the container restarts.
+Feedback is stored in SQLite at `/app/data/feedback.db`. Docker Compose mounts a named volume so feedback survives container replacement. The standalone `docker run` example does not mount a volume; removing that container removes its feedback.
 
 ## Design and safety
 
@@ -91,11 +92,47 @@ The current feedback store is an in-memory prototype store; feedback is cleared 
 
 ## Optional local AI mode
 
-The repository retains an optional Ollama integration for experimentation. It is not required for the core demo. With Ollama installed locally, configure `AI_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:4b` in a local `.env`; never commit `.env` or API keys. Template/rule mode remains the reproducible baseline.
+Ollama runs on the host computer, while FastAPI runs in Docker. No OpenAI account or paid API is required. The survey endpoint remains rule-based; AI mode is available for `/recommend` and the wearable form.
+
+1. Install and start Ollama. Run `ollama list` to see installed models. If necessary, download a model with `ollama pull qwen3:4b`.
+2. Copy `.env.example` to `.env`. Set `OLLAMA_MODEL` to an installed model. The final paired evaluation on this computer used `qwen3:4b`; an earlier diagnostic run used `deepseek-r1:7b`.
+3. Set `OLLAMA_BASE_URL=http://host.docker.internal:11434` for Docker Desktop. On this macOS/Colima installation, the tested address is `http://host.lima.internal:11434`.
+4. Run `docker compose -p yangsheng-eval up -d --build`. Compose reads `.env`; the plain `docker run` command above does not. Stop any earlier container using port 8002 first.
+5. Open the homepage and select **Local AI (Ollama)** in the wearable form, or send the following request:
+
+```bash
+curl --fail-with-body http://127.0.0.1:8002/recommend \
+  -H 'Content-Type: application/json' \
+  -d '{"mode":"ai","topic":"sleep","need":"I want a calmer bedtime","time_available_minutes":10,"wearable_data":{"sleep_hours":5.4,"steps":4200,"recovery_score":42},"check_in":{"stress_level":7,"energy_level":4,"goal":"better sleep"}}'
+```
+
+A successful local AI response reports `mode: "ai"` and `provider: "ollama"`. AI failures return an error; the server does not silently replace failed model output with a template. `mode: "template"` continues to provide deterministic local rules. Citation IDs are validated, but this does not guarantee that every generated claim is supported by the cited text.
+
+To stop this Compose project, run `docker compose -p yangsheng-eval down`. Do not add `-v` if you want to retain its feedback volume. Never commit `.env` or API keys.
 
 ## Evaluation materials
 
-The `data/` directory contains 24 fictional evaluation cases and a scoring template. `scripts/run_evaluation.py` can run the cases against a local API and save JSONL outputs. Any simulated or informal ratings must be clearly labeled as exploratory and must not be presented as clinical validation or representative user research.
+The `data/` directory contains 24 fictional wearable/check-in cases (six per topic) and an empty human-feedback scoring template. These cases contain no personal baselines or survey requests. Run the same inputs in both modes:
+
+```bash
+python3 scripts/run_evaluation.py http://127.0.0.1:8002 \
+  --model qwen3:4b --output-dir data/evaluation_runs/local-paired
+python3 scripts/analyze_evaluation.py data/evaluation_runs/local-paired
+```
+
+The runner sends 48 sequential real HTTP requests, alternates mode order between cases, allows 240 seconds per request, logs failures without retries, and saves each result immediately. Both modes receive identical inputs except `mode`. The CSV `goal` is included in `check_in`; the earlier runner omitted it. A fresh output directory is required to avoid overwriting earlier attempts.
+
+Outputs include `results.jsonl`, `metadata.json`, `cases.csv`, and `summary.json`. Metadata includes code/data hashes, Git revision, Ollama version and model digest. `analyze_evaluation.py` checks paired inputs, reports success/latency/source-ID metrics, and optionally incorporates a separately labeled `review.json` within the run directory. Output variety is descriptive and is not a quality score. The existing `evaluation_outputs.jsonl` is a historical rules-only run and is not overwritten.
+
+Any AI-assisted content review must be labeled as such and must not be represented as human ratings, user willingness to pay, clinical validation, or representative user research. The API's `confidence` field is a heuristic based on input object presence, not a calibrated estimate of correctness.
+
+## Local verification and observed limits (2026-12-06)
+
+The final local Docker/Ollama configuration used `qwen3:4b`. One complete paired run on the 24 development cases produced 24/24 successful rule responses and 23/24 successful AI responses. Mean latency among successful calls was 0.006 seconds for rules and 2.309 seconds for AI after model warmup. One AI request (W24) failed validation and is retained in the raw results. No template fallback or batch retries were used.
+
+Six unit checks cover retrieved-ID constraints, invalid/empty references, output truncation, placeholders and missing action duration. The final UI was also used to generate an actual local AI meal-planning response.
+
+HTTP success is not a quality score. A single unblinded Codex-assisted review flagged claims or directives beyond the provided excerpts in 3/24 rule outputs and 16/23 successful AI outputs. Three AI breathing outputs also gave repetition counts inconsistent with their stated two-minute duration. These cases were used during prompt development, so they are not an independent held-out test. The [committed evaluation results](evaluation/2026-12-06/README.md) preserve earlier DeepSeek and intermediate Qwen runs, raw records, source hashes and explicit review notes. No human ratings or willingness-to-pay results were fabricated.
 
 ## Repository structure
 
@@ -107,6 +144,7 @@ app/knowledge.json           Author-written evidence paraphrases and source URLs
 app/static/index.html        Minimal green web interface
 data/evaluation_cases.csv    Fictional cases for a pilot evaluation
 scripts/run_evaluation.py    Batch evaluation runner
+scripts/analyze_evaluation.py Paired input checks and technical metrics
 Dockerfile                   Container image definition
 compose.yaml                 Optional Docker Compose configuration
 ```

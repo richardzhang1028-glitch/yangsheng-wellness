@@ -1,0 +1,327 @@
+{
+  "reviewer": "Codex (AI-assisted, single reviewer, unblinded); not human participant ratings",
+  "protocol": "Review recommendation and why_this_may_help against actual supplied excerpts. Duration label concerns recommendation text, not backend duration_minutes or today_first_step. Context fit requires an observable response to a concrete need beyond the selected topic; merely echoing metrics does not count. Common practical examples and general nutrition language are allowed; new physiological effects, guarantees, timing protocols, or restrictive health directives absent from excerpts are extra_claims. Failures excluded from content-category denominators.",
+  "findings_zh": [
+    "规则模式 24/24 成功，本地 AI 首次运行 22/24 成功（91.7%）；失败案例为 W16 和 W19。首次统计保留这两次 502。",
+    "成功请求平均耗时：规则约 0.011 秒，AI 约 19.39 秒。AI 正式请求均处于模型预热后的运行条件，结果不代表冷启动速度。",
+    "规则模式得到 7 条不同推荐文本，AI 的 22 条成功输出均不同。文本多样性不能证明建议质量、因果个性化或健康效果。",
+    "所有成功响应的引用 ID 均来自检索结果，但 AI 内容仍会添加摘录未提供的健康效果、具体时段或呼吸协议。规则模板也有部分摘录外指令。",
+    "API 数字字段时长均在预算内，但生成正文存在遗漏或冲突。后端 today_first_step 在全部 22 个成功配对中完全相同，不能作为 AI 增值的证据。",
+    "AI 在午休步行、早餐、素食、睡前放松、增加蔬菜等案例中回应了更具体的需求；预算、在家及低精力等限制仍未得到稳定处理。",
+    "最直接的改进方向是收紧结构化引用约束、验证生成正文时长，并减少摘录外主张。现有 6 条资料不足以支撑更广泛的健康效果解释。"
+  ],
+  "cases": {
+    "W01": {
+      "template": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "规则正文新增“避免晚间剧烈运动”，所给摘录未包含此项。AI 新增屏幕提前 30 分钟至 1 小时的窗口和调节睡眠周期的因果描述，未给出指定的 10 分钟行动。"
+    },
+    "W02": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "conflicting"
+      },
+      "note": "AI 将分配的 10 分钟改为 5 分钟；新增咖啡因 2 小时窗口和确保不间断休息的表述。规则正文明确 10 分钟。"
+    },
+    "W03": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "AI 新增咖啡因 2–3 小时窗口，以及减少压力、疲劳的效果，超出所给摘录；正文未明确 10 分钟行动。"
+    },
+    "W04": {
+      "template": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "规则新增晚间避免剧烈运动的指令。AI 新增屏幕提前 1–2 小时的窗口和减少压力的效果，正文未明确指定的 8 分钟。"
+    },
+    "W05": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "conflicting"
+      },
+      "note": "AI 新增吸气 4 秒、屏息 6 秒、呼气 6 秒的具体节奏；重复 2 次仅约 32 秒，与称为 2 分钟练习不一致。摘录只提到缓慢深呼吸。"
+    },
+    "W06": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "两种模式均给一般呼吸放松建议。AI 没有在推荐正文写出后端分配的 2 分钟；未观察到针对“less tense”的额外操作。"
+    },
+    "W07": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "AI 的呼吸建议与摘录一致，但未明确 2 分钟，也未回应会议间隙的具体场景。"
+    },
+    "W08": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "note": "AI 明确 2 分钟，但新增屏息及 4/4/6–8 秒节奏、8–10 次重复，并称 scientifically proven；这些信息不在摘录中。"
+    },
+    "W09": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "note": "AI 明确 5 分钟轻步行，但新增改善精力、压力和情绪的效果；本次 movement 摘录只说明步行是可融入日常的身体活动。"
+    },
+    "W10": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "note": "AI 明确 5 分钟，但没有回应“在家”。新增心血管、肌肉和心理健康效果；将输入 10 分钟误述为只有 5 分钟可用（后端行动上限实际为 5 分钟）。"
+    },
+    "W11": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "AI 增加改善精力和整体状态的效果；正文只说 few minutes，未明确指定的 5 分钟。输入精力较低，行动未明显据此调整。"
+    },
+    "W12": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "specific",
+        "duration": "matches"
+      },
+      "note": "AI 明确回应午休场景并给出 5 分钟步行，但额外声称改善精力和压力，超出所给摘录。"
+    },
+    "W13": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "AI 泛化为总体饮食建议，未形成 5 分钟 meal-planning 行动；新增避免 processed foods 的笼统指令，摘录还允许适当的冷冻与罐装蔬果。"
+    },
+    "W14": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "supported",
+        "context_fit": "specific",
+        "duration": "matches"
+      },
+      "note": "AI 回应早餐需求，提供燕麦、香蕉和蛋／酸奶等常见食物组合，并提及 5 分钟。食物例子作为实用延展，不代表实测烹饪时间；营养方面无额外具体治疗效果主张。"
+    },
+    "W15": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "supported",
+        "context_fit": "specific",
+        "duration": "missing"
+      },
+      "note": "AI 提供与素食相容的谷物、坚果、藜麦和蔬菜餐点，但扩展为三餐菜单，未给出 5 分钟规划任务；lean protein 未明确具体来源。"
+    },
+    "W16": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "not_applicable",
+        "context_fit": "not_applicable",
+        "duration": "not_applicable"
+      },
+      "note": "首次正式 AI 请求返回 502，原始完整错误已保存；没有用模板替换，也没有把失败输出纳入内容评价。"
+    },
+    "W17": {
+      "template": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "规则新增晚间避免剧烈运动的指令。AI 在解释中提到旅行后睡眠，但行动仍为一般睡眠建议，并新增减少压力的效果；未明确 10 分钟。"
+    },
+    "W18": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "note": "AI 明确 2 分钟，但新增 4/4/6 秒呼吸及屏息节奏，摘录未给出这一具体协议。行动未针对演讲前的情境进一步调整。"
+    },
+    "W19": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "not_applicable",
+        "context_fit": "not_applicable",
+        "duration": "not_applicable"
+      },
+      "note": "首次正式 AI 请求返回 502，原始完整错误已保存；没有重试计入首次成功率，也没有用模板替换。"
+    },
+    "W20": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "note": "AI 给出蔬菜、豆腐和谷物组合及约 5 分钟，属于常见食物举例；没有明确回应预算限制。准备耗时未经实测，且 prompt 原本要求 meal-planning 任务。"
+    },
+    "W21": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "missing"
+      },
+      "note": "AI 新增睡眠改善精力、减少压力、显著改善睡眠等效果描述，超过所给摘录；没有明确 10 分钟行动。"
+    },
+    "W22": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "specific",
+        "duration": "matches"
+      },
+      "note": "AI 明确在睡前进行 2 分钟深呼吸，回应具体场景；但把呼吸练习与改善睡眠质量联系起来，所给 stress 摘录没有该效果。"
+    },
+    "W23": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "extra_claims",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "note": "AI 给出 5 分钟步行，但声称 boost energy、safe and effective，超出摘录。输入精力 2/10，正文没有额外的减量或舒适度条件。"
+    },
+    "W24": {
+      "template": {
+        "grounding": "supported",
+        "context_fit": "generic",
+        "duration": "matches"
+      },
+      "ai": {
+        "grounding": "supported",
+        "context_fit": "specific",
+        "duration": "missing"
+      },
+      "note": "AI 回应增加蔬菜需求，保留不额外加糖或过量钠的选项；未给出指定的 5 分钟规划任务。一般营养表述未被视为具体生理效果保证。"
+    }
+  }
+}

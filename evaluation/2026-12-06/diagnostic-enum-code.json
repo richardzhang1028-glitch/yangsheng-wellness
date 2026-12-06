@@ -1,0 +1,22 @@
+{
+  "case_id": "W19",
+  "purpose": "Diagnostic repeat after enum constraint; excluded from first-pass metrics.",
+  "latency_seconds": 23.401291459,
+  "captured": [
+    {
+      "model": "deepseek-r1:7b",
+      "done_reason": "stop",
+      "eval_count": 578,
+      "total_duration": 23351982250,
+      "content": "{\n  \"recommendation\": \"Take a short walk for 5 minutes to boost physical activity. This aligns with the WHO's recommendation that physical activity is a form of daily activity that can be easily incorporated, such as walking, which is beneficial for health and well-being.\",\n  \"source_ids\": [\"movement-walking\"],\n  \"why_this_may_help\": \"Walking is a simple form of physical activity supported by evidence from the World Health Organization, which emphasizes its role in promoting health and well-being.\"\n}"
+    }
+  ],
+  "result": {
+    "recommendation": "Take a short walk for 5 minutes to boost physical activity. This aligns with the WHO's recommendation that physical activity is a form of daily activity that can be easily incorporated, such as walking, which is beneficial for health and well-being.",
+    "source_ids": [
+      "movement-walking"
+    ],
+    "why_this_may_help": "Walking is a simple form of physical activity supported by evidence from the World Health Organization, which emphasizes its role in promoting health and well-being."
+  },
+  "error": null
+}
