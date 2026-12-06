@@ -1,67 +1,112 @@
 # Yangsheng Wellness Guide
-Adult general-wellness course prototype. FastAPI + Docker + curated lexical retrieval + optional OpenAI Responses API.
 
-## Run
-```sh
+Yangsheng is a lightweight wellness prototype that turns wearable-inspired data or a short self-report survey into clear, practical daily guidance. It is designed for people who want an actionable next step, not a medical diagnosis.
+
+## What the user can do
+
+Yangsheng has two complementary experiences:
+
+1. **Wearable insights** — enter daily sleep, steps, recovery, heart-rate, and personal-baseline values. The system compares today with the baseline and explains the recommendation.
+2. **Wellness survey** — answer a short survey without owning a wearable. The system returns suggestions for food, routine, relaxation, and movement.
+
+Both experiences use deterministic local rules by default. This makes the prototype reproducible, privacy-friendly, and free of per-request model/API charges.
+
+## Run with Docker
+
+From the project directory:
+
+```bash
 docker build -t yangsheng-api .
-docker run --rm -p 8001:8000 yangsheng-api
+docker run -d --name yangsheng-api -p 8001:8000 yangsheng-api
 ```
-Open http://127.0.0.1:8001/docs. POST /recommend has four synthetic examples.
-Default mode is template: no external model request is made.
 
-## Enable AI
-Copy .env.example to .env. Enter your API key and a Responses-compatible model available in your API project locally. Never paste keys into chat or commit them.
-Stop the existing container before restarting:
-```sh
-docker run --rm --env-file .env -p 8001:8000 yangsheng-api
+Open the product homepage at http://127.0.0.1:8001/ and the interactive API documentation at http://127.0.0.1:8001/docs.
+
+To stop the background container:
+
+```bash
+docker stop yangsheng-api
+docker rm yangsheng-api
 ```
-In a request use "mode": "ai" and "allow_external_processing": true.
-This sends the submitted need, preferences, manually entered wearable values and retrieved educational passages to OpenAI. Use fictional data in demonstrations.
-The API sets store=false. This is not a guarantee of zero provider retention.
-Missing credentials return 503; provider/invalid-output failures return 502. No silent template substitution.
 
-## Design and evidence
-app/knowledge.json contains six short author-written paraphrases from NHLBI, NCCIH and WHO pages, reviewed on 2026-12-05. Each includes its source URL and ID.
-Retrieval filters by topic and ranks passages by English token overlap with need/preferences, returning up to two. Ties preserve corpus order. This is a small lexical RAG baseline, not semantic search or live web retrieval.
-AI generation uses a strict JSON schema. Returned citation IDs must belong to retrieved passages. This checks provenance, not factual entailment.
-All four activities use min(available time, topic budget). The food duration refers to planning, not cooking. These budgets are design choices, not treatment doses.
-Recovery scores are not compared across brands; HRV, resting heart rate and steps do not determine health status. Sleep hours may be acknowledged without diagnosis.
-Template mode adapts duration and retrieves evidence but does not interpret free-text needs or dietary restrictions into personalized clinical recommendations.
-No real device connection, diagnosis, supplements, treatment or proven clinical benefit is implemented.
+## API endpoints
 
-## Evaluation plan
-`data/evaluation_cases.csv` contains 24 fictional scenarios covering sleep, stress, movement and food. Run each case through the API and ask 3--5 consenting raters to score the resulting suggestion from 1 (lowest) to 5 (highest):
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Check that the service is running |
+| `GET /topics` | List supported recommendation topics |
+| `POST /recommend` | Generate a recommendation from wearable-style data |
+| `POST /survey/recommend` | Generate a four-part plan from the wellness survey |
+| `POST /feedback` | Record whether a recommendation was useful |
+| `GET /feedback/summary` | Return prototype feedback statistics |
 
-- understandable
-- actionable
-- trustworthy
-- willingness to use
-- willingness to pay
+### Wearable request example
 
-Use `data/evaluation_scores_template.csv` to record scores. Report the actual number of cases, raters, averages and limitations in the final report; never invent results. The cases are synthetic and the system is not clinically validated.
-
-## Files
-- app/main.py: API models, examples, local template baseline and generation route
-- app/rag.py: retrieval and OpenAI Responses integration
-- app/knowledge.json: curated educational evidence
-- .env.example: local configuration template
-- Dockerfile: container runtime
-
-## Local model on Apple Silicon (no paid model API)
-Install Ollama on macOS and run its server on the host to use Apple GPU acceleration:
-```sh
-brew install ollama
-brew services start ollama
-ollama pull qwen3:4b
-docker compose up --build -d
+```json
+{
+  "mode": "template",
+  "topic": "sleep",
+  "need": "I want better sleep",
+  "time_available_minutes": 10,
+  "wearable_data": {"sleep_hours": 5.5, "steps": 4200, "recovery_score": 35},
+  "personal_baseline": {"avg_sleep_hours": 7.2, "avg_steps": 6800, "avg_recovery_score": 72},
+  "check_in": {"energy_level": 3, "stress_level": 8, "sleep_quality": 4, "goal": "sleep better"}
+}
 ```
-Stop the earlier API container on port 8001 before using Compose.
-The API runs in Docker; Ollama runs on the Mac. Docker Desktop accesses it through host.docker.internal.
-Select a Local AI synthetic example in /docs and execute. Responses report provider=ollama.
-No OpenAI key is needed. This configuration does not send prompts to OpenAI.
-The model download needs internet; inference uses the downloaded model.
-Qwen3 4B is approximately 2.5 GB with Apache 2.0 licensing:
-https://ollama.com/library/qwen3:4b
-Local generation uses Ollama /api/chat with JSON schema output and disabled thinking.
-Template mode remains available for baseline comparisons.
-For native Python execution use OLLAMA_BASE_URL=http://127.0.0.1:11434.
+
+The response includes a recommendation, evidence sources, `status`, `reasoning`, `data_quality`, `confidence`, limitations, and a safety note.
+
+### Survey request example
+
+```json
+{
+  "main_goal": "sleep",
+  "sleep_quality": 2,
+  "stress_level": 8,
+  "energy_level": 4,
+  "time_available_minutes": 10,
+  "preferences": ["breathing"],
+  "dietary_preferences": ["vegetarian"]
+}
+```
+
+The survey response contains a profile summary plus four recommendation fields: `food`, `routine`, `relaxation`, and `movement`.
+
+### Feedback example
+
+```json
+{"recommendation_id":"demo-sleep-10","helpful":true,"rating":5,"comment":"The recommendation was clear and practical."}
+```
+
+The current feedback store is an in-memory prototype store; feedback is cleared when the container restarts.
+
+## Design and safety
+
+- The default provider is `local_rules`; no external model request is needed.
+- Wearable values are manually entered or synthetic in this prototype. There is no live Apple Watch, WHOOP, Oura, or Fitbit connection.
+- Personal baselines are used for context, not for clinical interpretation.
+- HRV, resting heart rate, recovery scores, and step counts do not establish a diagnosis.
+- Advice is general wellness education, not medical advice, diagnosis, or treatment.
+- Users should stop an activity if they feel unwell and consult a qualified professional for concerning symptoms.
+
+## Optional local AI mode
+
+The repository retains an optional Ollama integration for experimentation. It is not required for the core demo. With Ollama installed locally, configure `AI_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:4b` in a local `.env`; never commit `.env` or API keys. Template/rule mode remains the reproducible baseline.
+
+## Evaluation materials
+
+The `data/` directory contains 24 fictional evaluation cases and a scoring template. `scripts/run_evaluation.py` can run the cases against a local API and save JSONL outputs. Any simulated or informal ratings must be clearly labeled as exploratory and must not be presented as clinical validation or representative user research.
+
+## Repository structure
+
+```text
+app/main.py                  FastAPI routes, schemas, and recommendation logic
+app/rules.py                 Explainable local rules and baseline reasoning
+app/rag.py                   Curated evidence retrieval and optional model mode
+app/knowledge.json           Author-written evidence paraphrases and source URLs
+app/static/index.html        Minimal green web interface
+data/evaluation_cases.csv    Fictional cases for a pilot evaluation
+scripts/run_evaluation.py    Batch evaluation runner
+Dockerfile                   Container image definition
+compose.yaml                 Optional Docker Compose configuration
+```
