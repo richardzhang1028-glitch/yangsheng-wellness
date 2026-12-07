@@ -73,6 +73,18 @@ The response includes a recommendation, evidence sources, `status`, `reasoning`,
 
 The survey response contains a profile summary plus four recommendation fields: `food`, `routine`, `relaxation`, and `movement`.
 
+### CSV upload example
+
+After starting the API on port 8002, send a one-row sample:
+
+```bash
+printf 'date,sleep_hours,steps,recovery_score\n2026-12-06,5.5,4200,35\n' |
+  curl -sS -i http://127.0.0.1:8002/wearable/upload \
+    -F 'file=@-;filename=demo.csv;type=text/csv'
+```
+
+The expected response is HTTP 200 with `"status":"parsed"` and `"rows":1`.
+
 ### Feedback example
 
 ```json
