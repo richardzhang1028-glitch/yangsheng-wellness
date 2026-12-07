@@ -1,0 +1,72 @@
+{
+  "started_at_utc": "2026-12-06T22:56:12.084316+00:00",
+  "base_url": "http://127.0.0.1:8002",
+  "model": "deepseek-r1:7b",
+  "modes": [
+    "ai"
+  ],
+  "case_count": 2,
+  "case_ids": [
+    "W16",
+    "W19"
+  ],
+  "dataset_sha256": "f061578c9534813eb3c3447fc0ba7fd33c7d378681bd2384923961410709a804",
+  "source_sha256": {
+    "app/main.py": "361fac37f3b3889275902a78e54442dc1087b1e41fd0c6cbe9cf85c54cfdf031",
+    "app/rag.py": "5a80fa22e29686e1c4611a16ce7676d3e35fa02b73e66f618ad485337e86b65d",
+    "app/rules.py": "186de379dc3781e7bd00a2a034b0e36ecb6a8114dc8fb58a12476b3cd3703248",
+    "app/knowledge.json": "b229251c41e68e050f9a17ee20b9efca0b3d39830f7e7713a144710db5fd19bd",
+    "scripts/run_evaluation.py": "854a70c8e9334e65f3804bc1de4f83f153371f1dd78fca557a22ae991e874794"
+  },
+  "git_commit": "3dc9d22d096586f9b01120e086571083ccaaae8c",
+  "git_status": "M .env.example\n M README.md\n M app/rag.py\n M app/static/index.html\n M compose.yaml\n M scripts/run_evaluation.py\n?? scripts/analyze_evaluation.py\n?? tests/",
+  "client_platform": "macOS-26.5.2-arm64-arm-64bit",
+  "timeout_seconds": 240,
+  "protocol": "One request per mode per case, sequential, alternating mode order between cases; no retries or template fallback. Separate pilots excluded. Inputs identical except mode. Original CSV goal included in check_in. No personal baselines or survey cases are present in this dataset.",
+  "health": {
+    "http_status": 200,
+    "response": {
+      "status": "ok",
+      "service": "yangsheng",
+      "version": "0.3.0"
+    },
+    "latency_seconds": 0.067602
+  },
+  "ollama_version": {
+    "http_status": 200,
+    "response": {
+      "version": "0.34.0"
+    },
+    "latency_seconds": 0.030311
+  },
+  "ollama_models": {
+    "http_status": 200,
+    "response": {
+      "models": [
+        {
+          "name": "deepseek-r1:7b",
+          "model": "deepseek-r1:7b",
+          "modified_at": "2025-02-18T10:23:24.662509635-05:00",
+          "size": 4683075271,
+          "digest": "0a8c266910232fd3291e71e5ba1e058cc5af9d411192cf88b6d30e92b6e73163",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "qwen2",
+            "families": [
+              "qwen2"
+            ],
+            "parameter_size": "7.6B",
+            "quantization_level": "Q4_K_M",
+            "context_length": 131072,
+            "embedding_length": 3584
+          },
+          "capabilities": [
+            "completion"
+          ]
+        }
+      ]
+    },
+    "latency_seconds": 0.007571
+  }
+}

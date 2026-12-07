@@ -1,0 +1,14 @@
+{
+  "python": "3.12.16 (main, Nov 24 2026, 05:07:37) [GCC 14.2.0]",
+  "packages": {
+    "fastapi": "0.165.2",
+    "uvicorn": "0.55.0",
+    "pydantic": "2.14.4"
+  },
+  "app_sha256": {
+    "app/main.py": "361fac37f3b3889275902a78e54442dc1087b1e41fd0c6cbe9cf85c54cfdf031",
+    "app/rag.py": "9c8241fc14c7cafe93d854c7ee9ccabeaec1a73ea4e4addf38234ca08d8a3aed",
+    "app/rules.py": "186de379dc3781e7bd00a2a034b0e36ecb6a8114dc8fb58a12476b3cd3703248",
+    "app/knowledge.json": "b229251c41e68e050f9a17ee20b9efca0b3d39830f7e7713a144710db5fd19bd"
+  }
+}

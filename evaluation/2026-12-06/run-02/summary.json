@@ -1,0 +1,29 @@
+{
+  "completed_at_utc": "2026-12-06T23:01:22.895868+00:00",
+  "metrics": {
+    "template": {
+      "attempted": 24,
+      "succeeded": 24,
+      "failed": 0,
+      "success_rate": 1.0,
+      "mean_latency_seconds_successes": 0.0051775833333333335,
+      "median_latency_seconds_successes": 0.0047244999999999995,
+      "min_latency_seconds_successes": 0.00179,
+      "max_latency_seconds_successes": 0.010866,
+      "unique_recommendations_successes": 7,
+      "nonempty_sources_successes": 24
+    },
+    "ai": {
+      "attempted": 24,
+      "succeeded": 24,
+      "failed": 0,
+      "success_rate": 1.0,
+      "mean_latency_seconds_successes": 2.0438728333333334,
+      "median_latency_seconds_successes": 1.9147015,
+      "min_latency_seconds_successes": 1.312012,
+      "max_latency_seconds_successes": 3.152161,
+      "unique_recommendations_successes": 16,
+      "nonempty_sources_successes": 24
+    }
+  }
+}

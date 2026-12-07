@@ -1,0 +1,25 @@
+case_id,mode,topic,need,time_available_minutes,sleep_hours,steps,recovery_score,stress_level,energy_level,goal
+W01,template,sleep,calmer bedtime,10,5.4,4200,42,7,4,better sleep
+W02,template,sleep,better sleep routine,10,6.1,6100,58,6,5,better sleep
+W03,template,sleep,wind down after work,10,7.4,7200,75,4,7,better sleep
+W04,template,sleep,rest after a busy day,8,5.8,3500,48,8,3,better sleep
+W05,template,stress,short relaxation break,2,6.5,5000,55,9,4,stress relief
+W06,template,stress,feel less tense,5,7.0,6800,70,6,6,stress relief
+W07,template,stress,reset between meetings,2,6.2,4100,50,8,5,stress relief
+W08,template,stress,calm down this evening,10,7.5,8000,82,3,8,stress relief
+W09,template,movement,gentle movement break,5,7.0,2200,52,6,4,more movement
+W10,template,movement,move more at home,10,6.8,3900,61,5,6,more movement
+W11,template,movement,light activity today,5,5.9,1800,40,7,3,more movement
+W12,template,movement,walk during lunch,15,7.6,7500,78,3,8,more movement
+W13,template,food,simple healthy meal,5,6.5,4200,55,6,5,healthier eating
+W14,template,food,quick breakfast idea,10,7.2,6100,70,4,7,healthier eating
+W15,template,food,vegetarian meal planning,15,6.0,3000,45,7,4,healthier eating
+W16,template,food,healthy snack idea,5,7.8,9000,85,2,9,healthier eating
+W17,template,sleep,improve sleep after travel,10,4.9,2800,35,8,3,better sleep
+W18,template,stress,relax before presentation,5,6.3,4500,52,9,5,stress relief
+W19,template,movement,beginner exercise idea,10,7.1,5200,68,5,6,more movement
+W20,template,food,meal that fits a budget,10,6.7,4800,60,5,6,healthier eating
+W21,template,sleep,maintain a good routine,10,8.0,7000,88,2,9,better sleep
+W22,template,stress,unwind before bed,5,5.6,3600,44,8,4,stress relief
+W23,template,movement,low energy movement,5,5.2,1400,38,7,2,more movement
+W24,template,food,add more vegetables,5,7.3,6400,74,3,8,healthier eating

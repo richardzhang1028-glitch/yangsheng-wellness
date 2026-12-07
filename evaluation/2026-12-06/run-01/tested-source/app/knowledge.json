@@ -1,0 +1,62 @@
+[
+  {
+    "id": "sleep-routine",
+    "topic": "sleep",
+    "title": "Healthy Sleep Habits",
+    "organization": "NHLBI",
+    "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+    "text": "Keep sleep and wake times consistent. Before bedtime, choose quiet activities and reduce bright artificial light.",
+    "reviewed_on": "2026-12-05",
+    "kind": "Author-written paraphrase"
+  },
+  {
+    "id": "sleep-environment",
+    "topic": "sleep",
+    "title": "Healthy Sleep Habits",
+    "organization": "NHLBI",
+    "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits",
+    "text": "A quiet, cool, dark bedroom supports sleep habits. Caffeine can interfere with sleep even hours after consumption.",
+    "reviewed_on": "2026-12-05",
+    "kind": "Author-written paraphrase"
+  },
+  {
+    "id": "stress-breathing",
+    "topic": "stress",
+    "title": "Relaxation Techniques: What You Need To Know",
+    "organization": "NCCIH",
+    "url": "https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know",
+    "text": "Breathing exercises can involve slow deep breathing as a relaxation technique. Relaxation practices do not replace conventional health care.",
+    "reviewed_on": "2026-12-05",
+    "kind": "Author-written paraphrase"
+  },
+  {
+    "id": "movement-walking",
+    "topic": "movement",
+    "title": "Physical activity",
+    "organization": "WHO",
+    "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity",
+    "text": "Walking is a form of physical activity. Activity can be incorporated into everyday life.",
+    "reviewed_on": "2026-12-05",
+    "kind": "Author-written paraphrase"
+  },
+  {
+    "id": "food-variety",
+    "topic": "food",
+    "title": "Healthy diet",
+    "organization": "WHO",
+    "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+    "text": "A varied diet includes vegetables, fruit, whole grains and pulses such as lentils and beans.",
+    "reviewed_on": "2026-12-05",
+    "kind": "Author-written paraphrase"
+  },
+  {
+    "id": "food-convenience",
+    "topic": "food",
+    "title": "Healthy diet",
+    "organization": "WHO",
+    "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet",
+    "text": "Fresh, frozen and canned fruits and vegetables can be useful choices when they do not have added sugars or excess sodium.",
+    "reviewed_on": "2026-12-05",
+    "kind": "Author-written paraphrase"
+  }
+]
