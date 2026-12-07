@@ -110,6 +110,21 @@ A successful local AI response reports `mode: "ai"` and `provider: "ollama"`. AI
 
 To stop this Compose project, run `docker compose -p yangsheng-eval down`. Do not add `-v` if you want to retain its feedback volume. Never commit `.env` or API keys.
 
+## Deployment verification on Docker Desktop for macOS
+
+We verified the app from a fresh clone on macOS with Docker Desktop. The standalone API container and the Compose deployment with host-based Ollama both responded to API requests.
+
+| Check | Observed result |
+| --- | --- |
+| \`GET /health\` | HTTP 200 with status \`ok\`. |
+| \`POST /recommend\` in template mode | HTTP 200. The sample reported sleep 1.7 hours below the supplied personal baseline. |
+| \`POST /survey/recommend\` | HTTP 200 with food, routine, relaxation, and movement recommendations. |
+| \`POST /wearable/upload\` | HTTP 200 with one parsed CSV row. |
+| Feedback submission and summary | The submission was recorded and the summary count increased from zero to one. |
+| \`POST /recommend\` in AI mode | HTTP 200 with \`mode: ai\`, \`provider: ollama\`, a generated recommendation, and source references. |
+
+To repeat the check, follow the Docker instructions above and open \`/docs\` to try the sample requests. For AI mode, start Ollama on the Mac and install \`qwen3:4b\` before starting Compose. The API container connects to Ollama at \`http://host.docker.internal:11434\`.
+
 ## Evaluation materials
 
 The `data/` directory contains 24 fictional wearable/check-in cases (six per topic) and an empty human-feedback scoring template. These cases contain no personal baselines or survey requests. Run the same inputs in both modes:
