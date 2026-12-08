@@ -2,6 +2,7 @@ import os
 import csv
 import io
 import sqlite3
+import json
 from pathlib import Path
 from typing import Literal
 
@@ -116,6 +117,19 @@ class SurveyRequest(BaseModel):
     dietary_preferences: list[str] = Field(default_factory=list, max_length=6)
 
 
+class ProfileUpdate(BaseModel):
+    display_name: str = Field(default="Guest", min_length=1, max_length=80)
+    main_goal: Literal["sleep", "stress", "energy", "movement", "nutrition", "general"] = "sleep"
+    available_minutes: int = Field(default=10, ge=5, le=60)
+    activity_style: Literal["gentle", "balanced", "active"] = "gentle"
+    dietary_preferences: list[str] = Field(default_factory=list, max_length=6)
+
+
+class ActivityCompletion(BaseModel):
+    activity_id: str = Field(min_length=1, max_length=80)
+    feeling: Literal["helpful", "neutral", "difficult", "not_suitable"] = "helpful"
+
+
 DB_PATH = Path(os.getenv("YANGSHENG_DB", "/app/data/feedback.db"))
 
 
@@ -123,6 +137,11 @@ def init_db():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB_PATH) as db:
         db.execute("CREATE TABLE IF NOT EXISTS feedback (recommendation_id TEXT, helpful INTEGER, rating INTEGER, comment TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS profile (id INTEGER PRIMARY KEY CHECK (id = 1), display_name TEXT, main_goal TEXT, available_minutes INTEGER, activity_style TEXT, dietary_preferences TEXT)")
+        db.execute("CREATE TABLE IF NOT EXISTS activity_completion (activity_id TEXT, feeling TEXT, completed_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+        db.execute("CREATE TABLE IF NOT EXISTS wearable_daily (date TEXT PRIMARY KEY, sleep_hours REAL, steps INTEGER, recovery_score REAL)")
+        if db.execute("SELECT 1 FROM profile WHERE id=1").fetchone() is None:
+            db.execute("INSERT INTO profile VALUES (1, 'Guest', 'sleep', 10, 'gentle', '[]')")
 
 
 init_db()
@@ -149,6 +168,64 @@ def topics():
             {"id": "food", "label": "Food and meal ideas"},
         ]
     }
+
+
+@app.get("/profile")
+def get_profile():
+    with sqlite3.connect(DB_PATH) as db:
+        row = db.execute("SELECT display_name, main_goal, available_minutes, activity_style, dietary_preferences FROM profile WHERE id=1").fetchone()
+    return {"display_name": row[0], "main_goal": row[1], "available_minutes": row[2], "activity_style": row[3], "dietary_preferences": json.loads(row[4])}
+
+
+@app.put("/profile")
+def update_profile(profile: ProfileUpdate):
+    with sqlite3.connect(DB_PATH) as db:
+        db.execute("UPDATE profile SET display_name=?, main_goal=?, available_minutes=?, activity_style=?, dietary_preferences=? WHERE id=1", (profile.display_name, profile.main_goal, profile.available_minutes, profile.activity_style, json.dumps(profile.dietary_preferences)))
+    return {"status": "saved", "profile": profile.model_dump()}
+
+
+@app.get("/today")
+def today_summary():
+    """Return a lightweight daily summary for the homepage."""
+    profile = get_profile()
+    labels = {"sleep": "better sleep", "stress": "stress relief", "energy": "more energy", "movement": "more movement", "nutrition": "healthier eating", "general": "general wellness"}
+    goal = labels[profile["main_goal"]]
+    with sqlite3.connect(DB_PATH) as db:
+        trend_rows = db.execute("SELECT date, sleep_hours, steps, recovery_score FROM wearable_daily ORDER BY date DESC LIMIT 7").fetchall()
+        completed = db.execute("SELECT COUNT(*) FROM activity_completion WHERE completed_at >= datetime('now', '-7 days')").fetchone()[0]
+        feedback = db.execute("SELECT COUNT(*), AVG(helpful), AVG(rating) FROM feedback").fetchone()
+    def avg(index):
+        vals = [float(r[index]) for r in trend_rows if r[index] is not None]
+        return round(sum(vals) / len(vals), 2) if vals else None
+    return {
+        "status": "ready",
+        "headline": f"A gentle step toward {goal}",
+        "reason": "Complete a short check-in to compare today with your personal baseline.",
+        "today_first_step": f"Choose one {profile['available_minutes']}-minute activity that feels comfortable.",
+        "priority": "medium",
+        "profile": profile,
+        "baseline": {"sleep_hours": 7.2, "recovery_score": 72, "source": "starter baseline; update with more wearable history"},
+        "trend": {"days": len(trend_rows), "sleep_hours": avg(1), "steps": avg(2), "recovery_score": avg(3)},
+        "weekly_completed": completed,
+        "recent_activities": activity_history()["items"][:5],
+        "feedback": {"count": feedback[0], "helpful_rate": round(feedback[1], 2) if feedback[1] is not None else None, "average_rating": round(feedback[2], 2) if feedback[2] is not None else None},
+    }
+
+
+@app.post("/activities/complete")
+def complete_activity(activity: ActivityCompletion):
+    with sqlite3.connect(DB_PATH) as db:
+        db.execute("INSERT INTO activity_completion (activity_id, feeling) VALUES (?, ?)", (activity.activity_id, activity.feeling))
+        count = db.execute("SELECT COUNT(*) FROM activity_completion WHERE completed_at >= datetime('now', '-7 days')").fetchone()[0]
+    return {"status": "recorded", "weekly_completed": count}
+
+
+@app.get("/activities/history")
+def activity_history():
+    with sqlite3.connect(DB_PATH) as db:
+        rows = db.execute("SELECT activity_id, feeling, completed_at FROM activity_completion ORDER BY completed_at DESC LIMIT 20").fetchall()
+        count = db.execute("SELECT COUNT(*) FROM activity_completion WHERE completed_at >= datetime('now', '-7 days')").fetchone()[0]
+    return {"weekly_completed": count, "items": [{"activity_id": r[0], "feeling": r[1], "completed_at": r[2]} for r in rows]}
 
 
 # Synthetic demo inputs appear in Swagger's Examples dropdown.
@@ -313,7 +390,35 @@ async def upload_wearable(file: UploadFile = File(...)):
     missing = required - set(rows[0])
     if missing:
         raise HTTPException(422, f"Missing CSV columns: {', '.join(sorted(missing))}")
-    return {"status": "parsed", "rows": len(rows), "latest": rows[-1], "columns": list(rows[0])}
+    # Summarize the latest seven uploaded rows without inventing missing values.
+    recent = rows[-7:]
+    def average(name: str):
+        values = []
+        for row in recent:
+            try:
+                if row.get(name, "") != "":
+                    values.append(float(row[name]))
+            except (TypeError, ValueError):
+                continue
+        return round(sum(values) / len(values), 2) if values else None
+    trend = {
+        "days": len(recent),
+        "from_date": recent[0].get("date"),
+        "to_date": recent[-1].get("date"),
+        "averages": {
+            "sleep_hours": average("sleep_hours"),
+            "steps": average("steps"),
+            "recovery_score": average("recovery_score"),
+        },
+        "note": "Descriptive averages only; wearable values are estimates, not clinical measurements.",
+    }
+    with sqlite3.connect(DB_PATH) as db:
+        for row in rows:
+            try:
+                db.execute("INSERT OR REPLACE INTO wearable_daily VALUES (?, ?, ?, ?)", (row.get("date"), float(row.get("sleep_hours")), int(float(row.get("steps"))), float(row.get("recovery_score"))))
+            except (TypeError, ValueError):
+                continue
+    return {"status": "parsed", "rows": len(rows), "latest": rows[-1], "columns": list(rows[0]), "trend": trend}
 
 
 @app.post("/survey/recommend")
@@ -333,11 +438,21 @@ def survey_recommend(request: SurveyRequest):
     food = "For your next meal, add one familiar fruit or vegetable and a protein source that fits your budget and dietary needs."
     if "vegetarian" in [item.lower() for item in request.dietary_preferences]:
         food = "For your next meal, try a vegetable, whole grain, and familiar vegetarian protein such as beans, lentils, tofu, or yogurt."
+    why_parts = [f"You selected {goal_text} as your main goal."]
+    if request.sleep_quality <= 2:
+        why_parts.append("Your sleep quality is low, so the plan emphasizes a gentle wind-down routine.")
+    if request.stress_level >= 8:
+        why_parts.append("Your reported stress is high, so relaxation is the first priority.")
+    if request.energy_level <= 3:
+        why_parts.append("Your energy is low, so movement suggestions stay optional and light.")
+    if request.time_available_minutes <= 10:
+        why_parts.append(f"Each step is designed to fit your {request.time_available_minutes}-minute time budget.")
     return {
         "profile_summary": f"Your main goal is {goal_text}; your self-reported stress is {request.stress_level}/10 and energy is {request.energy_level}/10.",
         "profile": {"main_goal": goal_text, "stress_level": request.stress_level, "energy_level": request.energy_level, "sleep_quality": request.sleep_quality, "dietary_preferences": request.dietary_preferences},
         "priority": "high" if request.stress_level >= 8 or request.energy_level <= 3 else "medium",
         "today_first_step": relaxation if request.stress_level >= 8 else routine,
+        "why_this_fits_you": " ".join(why_parts),
         "recommendations": {"food": food, "routine": routine, "relaxation": relaxation, "movement": movement},
         "time_available_minutes": request.time_available_minutes,
         "data_quality": "survey_only",
