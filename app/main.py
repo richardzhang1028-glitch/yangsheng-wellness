@@ -3,11 +3,18 @@ import csv
 import io
 import sqlite3
 import json
+import logging
+import secrets
+import time
+import urllib.parse
+import urllib.request
+import urllib.error
 from pathlib import Path
 from typing import Literal
 
 from fastapi import Body, FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
+from fastapi.responses import RedirectResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from app.rag import retrieve, generate
 from app.rules import assess
@@ -21,7 +28,13 @@ app = FastAPI(
     ),
     version="0.3.0",
 )
+logger = logging.getLogger("yangsheng.whoop")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+
+WHOOP_AUTH_URL = "https://api.prod.whoop.com/oauth/oauth2/auth"
+WHOOP_TOKEN_URL = "https://api.prod.whoop.com/oauth/oauth2/token"
+WHOOP_API_URL = "https://api.prod.whoop.com/developer/v2"
+oauth_states: set[str] = set()
 
 
 @app.get("/", include_in_schema=False)
@@ -140,6 +153,8 @@ def init_db():
         db.execute("CREATE TABLE IF NOT EXISTS profile (id INTEGER PRIMARY KEY CHECK (id = 1), display_name TEXT, main_goal TEXT, available_minutes INTEGER, activity_style TEXT, dietary_preferences TEXT)")
         db.execute("CREATE TABLE IF NOT EXISTS activity_completion (activity_id TEXT, feeling TEXT, completed_at TEXT DEFAULT CURRENT_TIMESTAMP)")
         db.execute("CREATE TABLE IF NOT EXISTS wearable_daily (date TEXT PRIMARY KEY, sleep_hours REAL, steps INTEGER, recovery_score REAL)")
+        db.execute("CREATE TABLE IF NOT EXISTS checkin_history (created_at TEXT DEFAULT CURRENT_TIMESTAMP, payload TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS whoop_tokens (id INTEGER PRIMARY KEY CHECK (id=1), access_token TEXT, refresh_token TEXT, expires_at INTEGER)")
         if db.execute("SELECT 1 FROM profile WHERE id=1").fetchone() is None:
             db.execute("INSERT INTO profile VALUES (1, 'Guest', 'sleep', 10, 'gentle', '[]')")
 
@@ -156,6 +171,122 @@ SAFETY_NOTE = (
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "yangsheng", "version": app.version}
+
+
+@app.get("/whoop/connect")
+def whoop_connect():
+    """Start the WHOOP OAuth consent flow; secrets remain server-side."""
+    client_id = os.getenv("WHOOP_CLIENT_ID")
+    redirect_uri = os.getenv("WHOOP_REDIRECT_URI")
+    if not client_id or not redirect_uri:
+        raise HTTPException(503, "WHOOP_CLIENT_ID and WHOOP_REDIRECT_URI are not configured")
+    state = secrets.token_urlsafe(24)
+    oauth_states.add(state)
+    query = urllib.parse.urlencode({"client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code", "scope": os.getenv("WHOOP_SCOPES", "offline read:recovery read:cycles read:sleep read:workout read:body_measurement"), "state": state})
+    return RedirectResponse(f"{WHOOP_AUTH_URL}?{query}")
+
+
+@app.get("/whoop/callback", response_class=HTMLResponse)
+def whoop_callback(code: str | None = None, state: str | None = None, error: str | None = None):
+    if error:
+        return HTMLResponse(f"<h2>WHOOP authorization was not completed</h2><p>{error}</p>", status_code=400)
+    if not code or not state or state not in oauth_states:
+        raise HTTPException(400, "Invalid or expired WHOOP authorization state")
+    oauth_states.discard(state)
+    client_id, client_secret, redirect_uri = os.getenv("WHOOP_CLIENT_ID"), os.getenv("WHOOP_CLIENT_SECRET"), os.getenv("WHOOP_REDIRECT_URI")
+    if not client_id or not client_secret or not redirect_uri:
+        raise HTTPException(503, "WHOOP OAuth environment variables are incomplete")
+    # WHOOP expects scopes on the authorization request. For the authorization-code
+    # exchange, send only the token request fields to avoid a rejected 403 response.
+    payload = urllib.parse.urlencode({"grant_type": "authorization_code", "code": code, "client_id": client_id, "client_secret": client_secret, "redirect_uri": redirect_uri}).encode()
+    request = urllib.request.Request(
+        WHOOP_TOKEN_URL,
+        data=payload,
+        headers={
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+            "User-Agent": "YangshengWellness/0.3 (+https://github.com/richardzhang1028-glitch/yangsheng-wellness)",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            tokens = json.loads(response.read().decode())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        logger.error("WHOOP token exchange rejected: status=%s body=%s", exc.code, detail)
+        raise HTTPException(502, f"WHOOP token exchange failed ({exc.code}): {detail}") from None
+    except Exception as exc:
+        logger.exception("WHOOP token exchange request failed")
+        raise HTTPException(502, f"WHOOP token exchange failed: {exc}") from None
+    with sqlite3.connect(DB_PATH) as db:
+        db.execute("INSERT OR REPLACE INTO whoop_tokens VALUES (1, ?, ?, ?)", (tokens.get("access_token"), tokens.get("refresh_token"), int(time.time()) + int(tokens.get("expires_in", 3600))))
+    return HTMLResponse("<h2>WHOOP connected</h2><p>You can close this tab and return to Yangsheng.</p>")
+
+
+def _whoop_latest(path: str):
+    with sqlite3.connect(DB_PATH) as db:
+        row = db.execute("SELECT access_token, refresh_token, expires_at FROM whoop_tokens WHERE id=1").fetchone()
+    if not row or not row[0]:
+        raise HTTPException(401, "WHOOP is not connected")
+    if row[2] is None or row[2] <= time.time() + 60:
+        if not row[1]:
+            raise HTTPException(401, "Reconnect WHOOP to renew authorization")
+        refresh = urllib.request.Request(WHOOP_TOKEN_URL, data=urllib.parse.urlencode({
+            "grant_type": "refresh_token", "refresh_token": row[1],
+            "client_id": os.getenv("WHOOP_CLIENT_ID"), "client_secret": os.getenv("WHOOP_CLIENT_SECRET")
+        }).encode(), headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "YangshengWellness/0.3"})
+        try:
+            with urllib.request.urlopen(refresh, timeout=20) as response:
+                tokens = json.load(response)
+            row = (tokens["access_token"], tokens.get("refresh_token", row[1]), int(time.time()) + int(tokens.get("expires_in", 3600)))
+            with sqlite3.connect(DB_PATH) as db:
+                db.execute("INSERT OR REPLACE INTO whoop_tokens VALUES (1, ?, ?, ?)", row)
+        except Exception:
+            raise HTTPException(401, "WHOOP authorization could not be renewed; reconnect WHOOP") from None
+    request = urllib.request.Request(
+        f"{WHOOP_API_URL}/{path.lstrip('/')}",
+        headers={"Accept": "application/json", "Authorization": f"Bearer {row[0]}", "User-Agent": "YangshengWellness/0.3"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            body = json.loads(response.read().decode())
+        records = body.get("records", []) if isinstance(body, dict) else []
+        return records[0] if records else {}
+    except urllib.error.HTTPError as exc:
+        logger.warning("WHOOP summary request failed: endpoint=%s status=%s", path, exc.code)
+        raise HTTPException(401 if exc.code == 401 else 502, "WHOOP synchronization failed") from None
+
+
+@app.get("/whoop/summary")
+def whoop_summary():
+    """Return only the four user-facing WHOOP summary metrics."""
+    recovery = _whoop_latest("recovery?limit=1")
+    sleep = _whoop_latest("activity/sleep?limit=1")
+    cycle = _whoop_latest("cycle?limit=1")
+    workout = _whoop_latest("activity/workout?limit=1")
+    score = recovery.get("score") or {}
+    cycle_score = cycle.get("score") or {}
+    stages = (sleep.get("score") or {}).get("stage_summary") or {}
+    stage_keys = ("total_light_sleep_time_milli", "total_slow_wave_sleep_time_milli", "total_rem_sleep_time_milli")
+    sleep_hours = round(sum(stages[k] for k in stage_keys) / 3600000, 1) if all(isinstance(stages.get(k), (int, float)) for k in stage_keys) else None
+    sleep_date = (sleep.get("end") or "")[:10]
+    if sleep_date and sleep_hours is not None:
+        with sqlite3.connect(DB_PATH) as db:
+            db.execute("INSERT INTO wearable_daily (date, sleep_hours, recovery_score) VALUES (?, ?, ?) ON CONFLICT(date) DO UPDATE SET sleep_hours=excluded.sleep_hours, recovery_score=excluded.recovery_score", (sleep_date, sleep_hours, score.get("recovery_score")))
+    return {
+        "connected": True,
+        "recovery_score": score.get("recovery_score"),
+        "sleep_duration_hours": sleep_hours,
+        "day_strain": cycle_score.get("strain"),
+        "latest_workout": workout.get("sport_name") or workout.get("sport_id") if workout else None,
+    }
+
+
+@app.get("/checkins", include_in_schema=False)
+def checkin_history():
+    with sqlite3.connect(DB_PATH) as db:
+        rows = db.execute("SELECT created_at, payload FROM checkin_history ORDER BY rowid DESC LIMIT 30").fetchall()
+    return {"items": [{"created_at": r[0], **json.loads(r[1])} for r in rows]}
 
 
 @app.get("/topics")
@@ -209,6 +340,52 @@ def today_summary():
         "weekly_completed": completed,
         "recent_activities": activity_history()["items"][:5],
         "feedback": {"count": feedback[0], "helpful_rate": round(feedback[1], 2) if feedback[1] is not None else None, "average_rating": round(feedback[2], 2) if feedback[2] is not None else None},
+    }
+
+
+@app.get("/weekly-review")
+def weekly_review():
+    """Create a compact week-over-week wellness review for the Today page."""
+    baseline = {"sleep_hours": 7.2, "recovery_score": 72}
+    with sqlite3.connect(DB_PATH) as db:
+        rows = db.execute(
+            "SELECT date, sleep_hours, recovery_score FROM wearable_daily ORDER BY date DESC LIMIT 14"
+        ).fetchall()
+        current_activities = db.execute(
+            "SELECT activity_id, COUNT(*) FROM activity_completion WHERE completed_at >= datetime('now', '-7 days') GROUP BY activity_id ORDER BY COUNT(*) DESC"
+        ).fetchall()
+        previous_activities = db.execute(
+            "SELECT COUNT(*) FROM activity_completion WHERE completed_at >= datetime('now', '-14 days') AND completed_at < datetime('now', '-7 days')"
+        ).fetchone()[0]
+        current_count = db.execute(
+            "SELECT COUNT(*) FROM activity_completion WHERE completed_at >= datetime('now', '-7 days')"
+        ).fetchone()[0]
+
+    def mean(items, index):
+        values = [float(row[index]) for row in items if row[index] is not None]
+        return round(sum(values) / len(values), 2) if values else None
+
+    this_week, last_week = rows[:7], rows[7:14]
+    sleep_now, sleep_before = mean(this_week, 1), mean(last_week, 1)
+    recovery_now, recovery_before = mean(this_week, 2), mean(last_week, 2)
+    sleep_delta = round(sleep_now - sleep_before, 2) if sleep_now is not None and sleep_before is not None else None
+    recovery_delta = round(recovery_now - recovery_before, 2) if recovery_now is not None and recovery_before is not None else None
+    if sleep_now is not None and sleep_now < baseline["sleep_hours"] - 0.5:
+        next_focus = "Prioritize sleep recovery: start winding down 20 minutes earlier each night."
+    elif recovery_now is not None and recovery_now < baseline["recovery_score"] - 10:
+        next_focus = "Support stress and recovery: schedule short breathing breaks and low-intensity movement."
+    elif current_count == 0:
+        next_focus = "Build a rhythm: complete two 5–10 minute wellness routines next week."
+    else:
+        next_focus = "Stay consistent: keep tracking sleep and maintain a gentle, sustainable activity rhythm."
+    return {
+        "period": "Last 7 days",
+        "data_days": len(this_week),
+        "sleep": {"this_week": sleep_now, "last_week": sleep_before, "baseline": baseline["sleep_hours"], "delta": sleep_delta},
+        "recovery": {"this_week": recovery_now, "last_week": recovery_before, "baseline": baseline["recovery_score"], "delta": recovery_delta},
+        "activities": {"this_week": current_count, "last_week": previous_activities, "top": [{"activity_id": r[0], "count": r[1]} for r in current_activities[:4]]},
+        "next_focus": next_focus,
+        "note": "Descriptive comparison only; wearable data is for general wellness education.",
     }
 
 
@@ -357,6 +534,19 @@ def recommend(
     )
 
 
+@app.post("/guide", response_model=RecommendationResponse)
+def guide(request: RecommendationRequest):
+    profile = get_profile()
+    request.mode = "ai"
+    request.time_available_minutes = profile["available_minutes"]
+    request.user_context.preferences = list(dict.fromkeys(request.user_context.preferences + profile["dietary_preferences"] + [profile["activity_style"]]))
+    items = checkin_history()["items"]
+    if items:
+        latest = items[0]
+        request.check_in = CheckIn(energy_level=latest["energy_level"], stress_level=latest["stress_level"], sleep_quality=latest["sleep_quality"], goal=latest["main_goal"])
+    return recommend(request)
+
+
 @app.post("/feedback")
 def submit_feedback(feedback: FeedbackRequest):
     """Persist lightweight prototype feedback in SQLite."""
@@ -424,6 +614,8 @@ async def upload_wearable(file: UploadFile = File(...)):
 @app.post("/survey/recommend")
 def survey_recommend(request: SurveyRequest):
     """Return a transparent, general-wellness plan from a short self-report survey."""
+    with sqlite3.connect(DB_PATH) as db:
+        db.execute("INSERT INTO checkin_history (payload) VALUES (?)", (request.model_dump_json(),))
     goal_text = {
         "sleep": "better sleep", "stress": "stress relief", "energy": "more energy",
         "movement": "more movement", "nutrition": "healthier eating", "general": "general wellness",

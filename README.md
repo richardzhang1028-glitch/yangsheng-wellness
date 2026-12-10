@@ -91,12 +91,12 @@ The expected response is HTTP 200 with `"status":"parsed"` and `"rows":1`.
 {"recommendation_id":"demo-sleep-10","helpful":true,"rating":5,"comment":"The recommendation was clear and practical."}
 ```
 
-Feedback is stored in SQLite at `/app/data/feedback.db`. Docker Compose mounts a named volume so feedback survives container replacement. The standalone `docker run` example does not mount a volume; removing that container removes its feedback.
+Feedback, preferences, check-ins, routine history, and WHOOP connection tokens are stored in SQLite at `/app/data/feedback.db`. This runtime database is excluded from Git because it can contain private user data and credentials. Docker Compose mounts a named volume so it survives container replacement. A standalone `docker run` needs a `/app/data` volume mount to keep this data after the container is removed.
 
 ## Design and safety
 
-- The default provider is `local_rules`; no external model request is needed.
-- Wearable values are manually entered or synthetic in this prototype. There is no live Apple Watch, WHOOP, Oura, or Fitbit connection.
+- Rule-based recommendations remain available without a model. The Yangsheng Guide chat uses the locally configured Ollama model through `/guide`.
+- WHOOP OAuth can supply live recovery, sleep, strain, and workout data when credentials are configured. Users without WHOOP can use the wellness check-in instead. Other wearable integrations are not implemented.
 - Personal baselines are used for context, not for clinical interpretation.
 - HRV, resting heart rate, recovery scores, and step counts do not establish a diagnosis.
 - Advice is general wellness education, not medical advice, diagnosis, or treatment.

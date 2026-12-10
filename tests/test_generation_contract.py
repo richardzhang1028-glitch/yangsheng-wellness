@@ -14,7 +14,7 @@ class GenerationContractTests(unittest.TestCase):
         answer = {"recommendation": "Take a short break for 5 minutes.", "why_this_may_help": "Test explanation", "source_ids": source_ids}
         response = io.BytesIO(json.dumps({"message": {"content": json.dumps(answer)}}).encode())
         with patch.dict("os.environ", {"AI_PROVIDER": "ollama", "OLLAMA_MODEL": "test-model"}), patch("app.rag.urllib.request.urlopen", return_value=response) as request:
-            result = generate({"topic": "sleep"}, self.evidence, 5)
+            result = generate({}, self.evidence, 5)
             payload = json.loads(request.call_args.args[0].data)
         return result, payload
 
@@ -52,6 +52,13 @@ class GenerationContractTests(unittest.TestCase):
         response = io.BytesIO(json.dumps({"message": {"content": json.dumps(answer)}}).encode())
         with patch.dict("os.environ", {"AI_PROVIDER": "ollama"}), patch("app.rag.urllib.request.urlopen", return_value=response):
             with self.assertRaisesRegex(ValueError, "duration"):
+                generate({}, self.evidence, 5)
+
+    def test_unsourced_breath_count_is_rejected(self):
+        answer = {"recommendation": "For 5 minutes, inhale for 4 seconds and exhale for 6 seconds.", "why_this_may_help": "Test explanation", "source_ids": ["allowed-one"]}
+        response = io.BytesIO(json.dumps({"message": {"content": json.dumps(answer)}}).encode())
+        with patch.dict("os.environ", {"AI_PROVIDER": "ollama"}), patch("app.rag.urllib.request.urlopen", return_value=response):
+            with self.assertRaisesRegex(ValueError, "unsupported wellness details"):
                 generate({}, self.evidence, 5)
 
 
